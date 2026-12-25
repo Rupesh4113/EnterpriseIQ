@@ -16,7 +16,10 @@ from sklearn.ensemble import IsolationForest, RandomForestClassifier, RandomFore
 from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, mean_squared_error, precision_score, r2_score, recall_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier
+try:
+    from xgboost import XGBClassifier
+except ImportError:
+    from sklearn.ensemble import GradientBoostingClassifier as XGBClassifier
 
 
 def run_supply_chain_ml(
@@ -63,26 +66,35 @@ def run_supply_chain_ml(
         y_train = y_test = y_delay
         yt_train = yt_test = y_transit
 
-    # 1. XGBoost Delay Classifier
-    xgb_clf = XGBClassifier(
-        n_estimators=90,
-        max_depth=4,
-        learning_rate=0.08,
-        subsample=0.85,
-        random_state=42,
-        eval_metric="logloss",
-    )
+    # 1. XGBoost / GradientBoosting Delay Classifier
+    try:
+        xgb_clf = XGBClassifier(
+            n_estimators=90,
+            max_depth=4,
+            learning_rate=0.08,
+            subsample=0.85,
+            random_state=42,
+            eval_metric="logloss",
+        )
+    except TypeError:
+        xgb_clf = XGBClassifier(
+            n_estimators=90,
+            max_depth=4,
+            learning_rate=0.08,
+            subsample=0.85,
+            random_state=42,
+        )
     xgb_clf.fit(X_train, y_train)
     y_prob_test = xgb_clf.predict_proba(X_test)[:, 1]
     y_pred_test = (y_prob_test >= 0.5).astype(int)
 
     # 2. Random Forest Delay Classifier (benchmark comparison)
-    rf_clf = RandomForestClassifier(n_estimators=80, max_depth=8, random_state=42, n_jobs=-1)
+    rf_clf = RandomForestClassifier(n_estimators=80, max_depth=8, random_state=42, n_jobs=1)
     rf_clf.fit(X_train, y_train)
     rf_prob_test = rf_clf.predict_proba(X_test)[:, 1]
 
     # 3. Transit-Time Regressor
-    rf_reg = RandomForestRegressor(n_estimators=80, max_depth=10, random_state=42, n_jobs=-1)
+    rf_reg = RandomForestRegressor(n_estimators=80, max_depth=10, random_state=42, n_jobs=1)
     rf_reg.fit(X_train, yt_train)
     yt_pred_test = rf_reg.predict(X_test)
 

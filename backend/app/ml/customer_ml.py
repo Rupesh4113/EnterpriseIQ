@@ -42,7 +42,7 @@ def run_customer_ml(customers_df: pd.DataFrame) -> Dict[str, Any]:
     lr.fit(X_train, y_train)
     lr_probs = lr.predict_proba(X_test)[:, 1]
 
-    rf = RandomForestClassifier(n_estimators=80, max_depth=7, random_state=42, n_jobs=-1)
+    rf = RandomForestClassifier(n_estimators=80, max_depth=7, random_state=42, n_jobs=1)
     rf.fit(X_train, y_train)
     rf_probs = rf.predict_proba(X_test)[:, 1]
     rf_preds = (rf_probs >= 0.5).astype(int)

@@ -40,6 +40,17 @@ app.include_router(chat.router)
 app.include_router(reports.router)
 
 
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "docs": "/docs",
+        "health": "/api/health",
+    }
+
+
 @app.get("/api/health")
 def health_check():
     return {

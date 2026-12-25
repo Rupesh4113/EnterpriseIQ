@@ -34,7 +34,7 @@ WORKFLOW_STEPS = [
 
 class AgentOrchestrator:
     def __init__(self) -> None:
-        init_db()
+        self._initialized = False
         self.agents = {
             "supply_chain": SupplyChainAgent(),
             "finance": FinanceAgent(),
@@ -42,24 +42,37 @@ class AgentOrchestrator:
             "customer": CustomerAgent(),
             "executive": ExecutiveAgent(),
         }
-        self.results: Dict[str, AgentResult] = {}
+        self._results: Dict[str, AgentResult] = {}
         self.collaboration_trace: List[Dict[str, Any]] = []
         self.last_workflow_run_at: Optional[str] = None
-        # Run initial orchestration on startup so dashboard is immediately live
-        self.run_full_workflow(persist_recommendations=True)
+
+    @property
+    def results(self) -> Dict[str, AgentResult]:
+        if not self._initialized:
+            self._ensure_initialized()
+        return self._results
+
+    def _ensure_initialized(self) -> None:
+        if not self._initialized:
+            init_db()
+            self._initialized = True
+            self.run_full_workflow(persist_recommendations=True)
 
     def run_single_agent(self, agent_id: str) -> AgentResult:
+        self._ensure_initialized()
         if agent_id == "executive":
             return self.run_full_workflow(persist_recommendations=False)
         if agent_id not in self.agents:
             raise KeyError(f"Unknown agent: {agent_id}")
         res = self.agents[agent_id].run(data_store)
-        self.results[agent_id] = res
+        self._results[agent_id] = res
         self._persist_agent_run(res)
         return res
 
     def run_full_workflow(self, persist_recommendations: bool = True) -> AgentResult:
         """Execute Steps 1-7 of the autonomous multi-agent workflow."""
+        init_db()
+        self._initialized = True
         trace: List[Dict[str, Any]] = []
         now = lambda: datetime.now(timezone.utc).isoformat()
 
@@ -67,7 +80,7 @@ class AgentOrchestrator:
 
         for key in ("supply_chain", "finance", "hr", "customer"):
             res = self.agents[key].run(data_store)
-            self.results[key] = res
+            self._results[key] = res
             self._persist_agent_run(res)
             trace.append({
                 "step": "3-4. Intelligence Generation",
@@ -78,8 +91,8 @@ class AgentOrchestrator:
             })
 
         exec_agent: ExecutiveAgent = self.agents["executive"]  # type: ignore
-        exec_res = exec_agent.synthesize(self.results)
-        self.results["executive"] = exec_res
+        exec_res = exec_agent.synthesize(self._results)
+        self._results["executive"] = exec_res
         self._persist_agent_run(exec_res)
 
         trace.append({

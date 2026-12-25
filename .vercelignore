@@ -1,5 +1,7 @@
-# Exclude heavy local environments, build caches, and backend from Vercel upload
-backend/
+# Exclude heavy local environments and build caches from Vercel upload
+backend/.venv/
+backend/.pytest_cache/
+backend/*.db
 .venv/
 venv/
 __pycache__/

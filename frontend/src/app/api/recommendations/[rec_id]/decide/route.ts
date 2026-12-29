@@ -19,8 +19,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ rec_id
     return NextResponse.json({ detail: "Recommendation not found" }, { status: 404 });
   }
 
+  const actorEmail = user?.sub || "executive@enterpriseiq.ai";
   rec.approval_status = decision;
-  rec.approved_by = user?.sub || "executive@enterpriseiq.ai";
+  rec.approved_by = actorEmail;
   rec.approval_notes = body.notes || "";
   if (body.modified_action) rec.recommended_action = body.modified_action;
   rec.realized_financial_impact =
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ rec_id
   rec.updated_at = new Date().toISOString();
 
   engine.logAudit(
-    rec.approved_by,
+    actorEmail,
     user?.role || "executive",
     `RECOMMENDATION_${decision.toUpperCase()}`,
     `recommendations/${rec_id}`,
